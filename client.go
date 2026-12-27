@@ -135,10 +135,13 @@ func (c *Client) Upload(localPath string, remotePath string) (err error) {
 	if err != nil {
 		return
 	}
-	defer remote.Close()
+	if _, err = io.Copy(remote, local); err != nil {
+		remote.Close()
+		return
+	}
 
-	_, err = io.Copy(remote, local)
-	return
+	// The server can report a failed write, e.g. a full disk, only on close.
+	return remote.Close()
 }
 
 // Download file from remote server.
